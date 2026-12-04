@@ -116,9 +116,9 @@ export function registerActions(actions) {
   })
 
   actions.register({
-    name: 'build_sourcing_request',
+    name: 'build_preorder_request',
     description:
-      'Build a sourcing request for a home appliance that is NOT in the online catalogue. Returns a prefilled WhatsApp message link asking the business to source the item and confirm the price. The online catalogue is the priced range; this action never quotes a price and never promises availability — the business confirms both on WhatsApp.',
+      'Build a pre-order request for a home appliance that is NOT in the online catalogue. Returns a prefilled WhatsApp message link asking the business to confirm the price and how long the pre-order will take. The online catalogue is the priced range; this action never quotes a price and never promises availability — the business confirms both on WhatsApp.',
     effect: 'write',
     inputSchema: {
       type: 'object',
@@ -129,10 +129,10 @@ export function registerActions(actions) {
           type: 'string',
           minLength: 1,
           maxLength: 200,
-          description: 'Description of the item the visitor is looking for, in their own words.',
+          description: 'Description of the item the visitor wants to pre-order, in their own words.',
         },
       },
     },
-    execute: async (args) => (await loadCapabilities()).buildSourcingRequest(args),
+    execute: async (args) => (await loadCapabilities()).buildPreorderRequest(args),
   })
 }

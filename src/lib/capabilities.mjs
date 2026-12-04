@@ -8,11 +8,11 @@
 //      data ({ catalogue, faq } — src/data/catalogue.json and
 //      src/data/faq.json). Nothing is invented: no products, prices,
 //      specifications, stock levels, delivery costs or timelines.
-//   2. The sourcing lane — for anything else home-related, the store sources
-//      on request. buildSourcingRequest produces a prefilled WhatsApp
-//      message naming the item; the store itself confirms price and
-//      availability there. This lane never quotes a price and never
-//      promises availability.
+//   2. The pre-order lane — for anything else home-related, the store takes
+//      pre-orders. buildPreorderRequest produces a prefilled WhatsApp
+//      message naming the item; the store itself confirms the price and how
+//      long it will take there, and takes the pre-order. This lane never
+//      quotes a price and never promises availability.
 
 export const DELIVERY_ANSWER =
   'Delivery is arranged and confirmed when you order on WhatsApp.'
@@ -143,7 +143,7 @@ function deflection(store, subject) {
 }
 
 /** The plain decline for a question the published data cannot answer and
- *  that names no sourcable item. */
+ *  that names no pre-orderable item. */
 function declineAnswer(store, catalogue) {
   const names = catalogue.products.map((p) => p.name).join(', ')
   return (
@@ -153,7 +153,7 @@ function declineAnswer(store, catalogue) {
   )
 }
 
-const SOURCING_PATTERNS = [
+const PREORDER_PATTERNS = [
   /^do you (?:sell|have|stock|carry|offer)\s+(.+)$/,
   /^can you (?:get|source|find|order|supply)\s+(.+)$/,
   /^(?:i am |i'm )?(?:looking|searching) for\s+(.+)$/,
@@ -161,22 +161,22 @@ const SOURCING_PATTERNS = [
   /^(?:please\s+)?(?:get|find|source|order|buy) me\s+(.+)$/,
 ]
 
-const SOURCING_STOPWORDS = new Set(['it', 'that', 'this', 'one', 'something', 'anything', 'them', 'those', 'these'])
+const PREORDER_STOPWORDS = new Set(['it', 'that', 'this', 'one', 'something', 'anything', 'them', 'those', 'these'])
 
 /**
- * Extract the item a visitor is asking about from a sourcing-shaped message
+ * Extract the item a visitor is asking about from a pre-order-shaped message
  * ("Do you sell generators?", "I'm looking for a microwave", a bare
  * "microwave"). Returns the item in the visitor's own words, or null when
  * the message does not name an item (a general question, a greeting, a
  * question about the store itself). Used only on paths where no catalogue
- * product matched, so a listed product is never re-routed to sourcing.
+ * product matched, so a listed product is never re-routed to pre-order.
  */
-export function extractSourcingItem(text) {
+export function extractPreorderItem(text) {
   const q = normalise(text).replace(/[?.!,;:]+$/, '').trim()
   if (!q) return null
 
   let item = null
-  for (const pattern of SOURCING_PATTERNS) {
+  for (const pattern of PREORDER_PATTERNS) {
     const match = q.match(pattern)
     if (match) {
       item = match[1]
@@ -201,7 +201,7 @@ export function extractSourcingItem(text) {
     .replace(/\s+(?:please|for me)$/, '')
     .trim()
 
-  if (!item || item.length > 80 || SOURCING_STOPWORDS.has(item)) return null
+  if (!item || item.length > 80 || PREORDER_STOPWORDS.has(item)) return null
   // Phrases that are really questions about the store, not item names.
   if (/\b(price|cost|how much|delivery|deliver|phone|number|contact|address|location|hours?)\b/.test(item)) {
     return null
@@ -210,20 +210,20 @@ export function extractSourcingItem(text) {
 }
 
 /**
- * The sourcing-lane answer for an item the catalogue does not list: the
- * catalogue is the priced range; beyond it the store sources on request and
- * confirms price and availability itself on WhatsApp. This text never
- * quotes a price for the item and never promises it is available.
+ * The pre-order-lane answer for an item the catalogue does not list: the
+ * catalogue is the priced range; beyond it the store takes pre-orders and
+ * confirms the price and how long it will take itself on WhatsApp. This
+ * text never quotes a price for the item and never promises it is
+ * available.
  */
 function unlistedItemAnswer(store, catalogue, item) {
   const names = catalogue.products.map((p) => p.name).join(', ')
   return (
     `"${item}" is not in the online catalogue. The catalogue on this site is the store's priced range — ` +
     `it lists ${countWord(catalogue.products.length)} products: ${names}. ` +
-    `For anything else home-related, ${store.name} can source a wide range of home appliances on request: ` +
-    `send a sourcing request on WhatsApp at ${store.whatsappDisplay} saying what you are looking for, ` +
-    `and the team will confirm the price and availability with you there. ` +
-    `There is no listed price for an unlisted item until the team confirms it.`
+    `For anything else home-related, you can pre-order it: send a pre-order request on WhatsApp at ${store.whatsappDisplay} ` +
+    `saying what you need, and the team will confirm the price and how long it will take, and take your pre-order there. ` +
+    `There is no price for a pre-order item until the team confirms it.`
   )
 }
 
@@ -312,8 +312,9 @@ export function answerProductQuestion(args, data) {
   }
 
   // "Do you sell X?" — answer from the catalogue when X is listed; when it
-  // is not, answer with the sourcing lane (the store sources on request and
-  // confirms price and availability itself on WhatsApp).
+  // is not, answer with the pre-order lane (the store takes pre-orders for
+  // unlisted items and confirms the price and how long it will take itself
+  // on WhatsApp).
   if (includesAny(q, ['do you sell', 'do you have', 'do you stock', 'do you carry'])) {
     if (product) {
       return {
@@ -324,7 +325,7 @@ export function answerProductQuestion(args, data) {
         productId: product.id,
       }
     }
-    const item = extractSourcingItem(question)
+    const item = extractPreorderItem(question)
     return {
       ok: true,
       answerable: false,
@@ -351,9 +352,9 @@ export function answerProductQuestion(args, data) {
   }
 
   // Everything else the data cannot answer: if the question names an
-  // unlisted item, answer with the sourcing lane; otherwise decline plainly
+  // unlisted item, answer with the pre-order lane; otherwise decline plainly
   // and offer WhatsApp.
-  const item = extractSourcingItem(question)
+  const item = extractPreorderItem(question)
   return {
     ok: true,
     answerable: false,
@@ -483,38 +484,38 @@ export function buildOrderIntent(args, data) {
 }
 
 /**
- * Capability 4 — build a sourcing request for an item the catalogue does
- * not list: a prefilled WhatsApp message asking the business to source it.
- * The sourcing lane never quotes a price and never promises availability —
- * the business confirms both on WhatsApp. Returns { ok, sourcing } or
- * { ok:false, reason, field }.
+ * Capability 4 — build a pre-order request for an item the catalogue does
+ * not list: a prefilled WhatsApp message asking the business to take the
+ * pre-order. The pre-order lane never quotes a price and never promises
+ * availability — the business confirms the price and how long it will take
+ * on WhatsApp. Returns { ok, preorder } or { ok:false, reason, field }.
  */
-export function buildSourcingRequest(args, data) {
+export function buildPreorderRequest(args, data) {
   const { catalogue } = data
   const store = catalogue.store
   const item = String(args?.item ?? '').replace(/\s+/g, ' ').trim()
   if (!item) {
     return {
       ok: false,
-      reason: 'A sourcing request needs a description of the item you are looking for.',
+      reason: 'A pre-order request needs a description of the item you want to pre-order.',
       field: 'item',
     }
   }
   if (item.length > 200) {
     return {
       ok: false,
-      reason: 'That description is too long for a sourcing request — keep it under 200 characters.',
+      reason: 'That description is too long for a pre-order request — keep it under 200 characters.',
       field: 'item',
     }
   }
 
-  const message = `Hello ${store.name}, I'm looking for: ${item}. Can you source it and confirm the price?`
+  const message = `Hello ${store.name}, I'd like to pre-order: ${item}. Please confirm the price and how long it will take.`
   const whatsappLink = `${store.whatsappLink}?text=${encodeURIComponent(message)}`
   const summary =
-    `Sourcing request for "${item}". This item is not in the online catalogue, so the site lists no price for it — ` +
-    `the ${store.name} team will confirm the price and availability on WhatsApp.`
+    `Pre-order request for "${item}". This item is not in the online catalogue, so the site lists no price for it — ` +
+    `the ${store.name} team will confirm the price and how long it will take on WhatsApp, and take your pre-order there.`
 
-  return { ok: true, sourcing: { item, message, whatsappLink, summary } }
+  return { ok: true, preorder: { item, message, whatsappLink, summary } }
 }
 
 /** Bind the four capabilities to a data set. */
@@ -523,7 +524,7 @@ export function createCapabilities(data) {
     answerProductQuestion: (args) => answerProductQuestion(args, data),
     compareProducts: (args) => compareProducts(args, data),
     buildOrderIntent: (args) => buildOrderIntent(args, data),
-    buildSourcingRequest: (args) => buildSourcingRequest(args, data),
+    buildPreorderRequest: (args) => buildPreorderRequest(args, data),
   }
 }
 
@@ -551,7 +552,7 @@ function parseQuantities(message, products) {
 /**
  * The deterministic, no-key assistant. Routes a plain-language message to
  * the four capabilities and returns { text, kind, ... } for the UI to render.
- * kind: 'answer' | 'comparison' | 'order' | 'sourcing' | 'decline' | 'prompt'
+ * kind: 'answer' | 'comparison' | 'order' | 'preorder' | 'decline' | 'prompt'
  */
 export function createAssistant(data) {
   const capabilities = createCapabilities(data)
@@ -570,7 +571,7 @@ export function createAssistant(data) {
     if (q.length <= 24 && /^(hi|hello|hey|good (morning|afternoon|evening))\b/.test(q)) {
       return {
         kind: 'answer',
-        text: `Hello! I'm the ${store.name} assistant. I answer from the store's published catalogue — ask me about any of the ${countWord(catalogue.products.length)} products, compare two of them, or tell me what you'd like to order. If you need something that isn't listed, I can set up a sourcing request to the team on WhatsApp instead.`,
+        text: `Hello! I'm the ${store.name} assistant. I answer from the store's published catalogue — ask me about any of the ${countWord(catalogue.products.length)} products, compare two of them, or tell me what you'd like to order. If you need something that isn't listed, I can set up a pre-order request to the team on WhatsApp instead.`,
       }
     }
 
@@ -617,15 +618,15 @@ export function createAssistant(data) {
     // Everything else goes through the grounded Q&A capability.
     const result = capabilities.answerProductQuestion({ question: message })
     if (!result.answerable && !result.productId) {
-      // Sourcing lane: the message names an item the catalogue does not
-      // list. Attach a sourcing request the visitor can send — the shop
-      // confirms price and availability itself on WhatsApp; nothing is
-      // quoted or promised here.
-      const item = extractSourcingItem(message)
+      // Pre-order lane: the message names an item the catalogue does not
+      // list. Attach a pre-order request the visitor can send — the shop
+      // confirms the price and how long it will take itself on WhatsApp;
+      // nothing is quoted or promised here.
+      const item = extractPreorderItem(message)
       if (item) {
-        const sourcing = capabilities.buildSourcingRequest({ item })
-        if (sourcing.ok) {
-          return { kind: 'sourcing', text: result.answer, sourcing: sourcing.sourcing, source: result.source }
+        const preorder = capabilities.buildPreorderRequest({ item })
+        if (preorder.ok) {
+          return { kind: 'preorder', text: result.answer, preorder: preorder.preorder, source: result.source }
         }
       }
     }

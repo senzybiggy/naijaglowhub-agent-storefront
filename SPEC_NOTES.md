@@ -164,39 +164,44 @@ without which the public artifacts would sit behind a Vercel login.
 The build spec modelled the store as a fixed catalogue: listed items get
 answers, everything else gets a decline. Dammy corrected this on 4 Dec 2026:
 the listed range is only what is priced online — the business covers a wide
-range of home appliances and sources items on request, confirming price and
-availability itself on WhatsApp. A storefront that flatly declines every
+range of home appliances, and a customer who doesn't see what they need can
+pre-order it; the team confirms the price and how long it will take on
+WhatsApp and takes the order. A storefront that flatly declines every
 unlisted item misrepresents the business; one that quotes prices for
-unlisted items would be inventing them.
+unlisted items would be inventing them. (The lane shipped first under the
+name "sourcing"; Dammy corrected the model to pre-order the same day, and
+the lane was renamed end to end to match.)
 
 **Resolution:** the storefront now models both lanes, in every layer:
 
 - **Listed lane (unchanged):** the seven catalogue products — grounded Q&A
   (`answer_product_question`), comparison (`compare_products`) and order
   intent (`build_order_intent`) behave exactly as before.
-- **Sourcing lane (new):** a fourth capability, `build_sourcing_request`
+- **Pre-order lane (new):** a fourth capability, `build_preorder_request`
   (input: an item description; output: a prefilled WhatsApp link + message —
-  "Hello NaijaGlowHub, I'm looking for: <item>. Can you source it and
-  confirm the price?"). It is implemented in the same capability core
-  (`src/lib/capabilities.mjs`), registered in `public/site-actions.js`,
-  declared in the manifest's `actions.agentTools` and as a fourth tool in
-  the network definition, where the front agent's instructions route
-  unlisted home appliances to it. The assistant attaches the sourcing action
-  whenever a message names an item no catalogue product matches, and a
-  "Need something else?" section on the page offers the same request
-  builder to visitors who never open the chat. A new FAQ entry ("Can you
-  get something that is not listed?") states the model in the FAQ's own
-  voice.
-- **Honesty rules for the lane:** a sourcing request never carries a price
+  "Hello NaijaGlowHub, I'd like to pre-order: <item>. Please confirm the
+  price and how long it will take."). It is implemented in the same
+  capability core (`src/lib/capabilities.mjs`), registered in
+  `public/site-actions.js`, declared in the manifest's `actions.agentTools`
+  and as a fourth tool in the network definition, where the front agent's
+  instructions route unlisted home appliances to it. The assistant attaches
+  the pre-order action whenever a message names an item no catalogue
+  product matches, and a "Don't see it? Pre-order it." section on the page
+  offers the same request builder to visitors who never open the chat. A
+  new FAQ entry ("Can you get something that is not listed?") states the
+  model in the FAQ's own voice.
+- **Honesty rules for the lane:** a pre-order request never carries a price
   and never promises availability — the message itself asks the shop to
-  confirm the price, and every surface repeats that confirmation is the
-  shop's. Extraction of the item name is deliberately conservative
-  (sourcing-shaped phrasings or a bare item phrase, only on paths where no
-  catalogue product matched), so listed-item behaviour — including the
-  spec-trap declines for listed products — is untouched. Verified with the
-  grounding suite: all listed prices, the exact delivery sentence, order
-  totals and comparison rows unchanged; "Do you sell generators?" now
-  returns the sourcing offer with no price and no availability claim.
+  confirm the price and how long it will take, and every surface repeats
+  that confirmation is the shop's. Extraction of the item name is
+  deliberately conservative (pre-order-shaped phrasings or a bare item
+  phrase, only on paths where no catalogue product matched), so
+  listed-item behaviour — including the spec-trap declines for listed
+  products — is untouched. The sourcing version was verified with the
+  grounding suite (all listed prices, the exact delivery sentence, order
+  totals and comparison rows unchanged; "Do you sell generators?" returned
+  the lane's offer with no price and no availability claim); the pre-order
+  rename changes wording only and is queued for the same check run.
 
 ## Confirmed non-gaps
 

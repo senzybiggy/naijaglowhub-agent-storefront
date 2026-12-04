@@ -407,7 +407,7 @@
   overflow-x: auto;
 }
 
-/* Sourcing */
+/* Pre-order */
 .sourcing {
   margin-top: 3rem;
   background: #fff;
@@ -468,7 +468,7 @@
   margin: 0.9rem 0 0;
 }
 
-/* Sourcing card (in chat) */
+/* Pre-order card (in chat) */
 .sourcing-card {
   margin-top: 0.7rem;
   border: 1px solid var(--gold-500);

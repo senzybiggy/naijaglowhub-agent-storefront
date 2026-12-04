@@ -64,18 +64,18 @@ export interface OrderResult {
   order?: OrderIntent
 }
 
-export interface SourcingRequest {
+export interface PreorderRequest {
   item: string
   message: string
   whatsappLink: string
   summary: string
 }
 
-export interface SourcingResult {
+export interface PreorderResult {
   ok: boolean
   reason?: string
   field?: string
-  sourcing?: SourcingRequest
+  preorder?: PreorderRequest
 }
 
 export interface Capabilities {
@@ -86,15 +86,15 @@ export interface Capabilities {
     customerName?: string
     notes?: string
   }) => OrderResult
-  buildSourcingRequest: (args: { item: string }) => SourcingResult
+  buildPreorderRequest: (args: { item: string }) => PreorderResult
 }
 
 export interface AssistantResponse {
-  kind: 'answer' | 'comparison' | 'order' | 'sourcing' | 'decline' | 'prompt'
+  kind: 'answer' | 'comparison' | 'order' | 'preorder' | 'decline' | 'prompt'
   text: string
   comparison?: ComparisonResult
   order?: OrderIntent
-  sourcing?: SourcingRequest
+  preorder?: PreorderRequest
   source?: string
 }
 
@@ -109,7 +109,7 @@ export declare function getProductById(productId: string, catalogue: CapabilityD
 export declare function answerProductQuestion(args: { question: string; productId?: string }, data: CapabilityData): AnswerResult
 export declare function compareProducts(args: { productIdA: string; productIdB: string; dimension?: string }, data: CapabilityData): ComparisonResult
 export declare function buildOrderIntent(args: { items: { productId: string; qty: number }[]; customerName?: string; notes?: string }, data: CapabilityData): OrderResult
-export declare function buildSourcingRequest(args: { item: string }, data: CapabilityData): SourcingResult
-export declare function extractSourcingItem(text: string): string | null
+export declare function buildPreorderRequest(args: { item: string }, data: CapabilityData): PreorderResult
+export declare function extractPreorderItem(text: string): string | null
 export declare function createCapabilities(data: CapabilityData): Capabilities
 export declare function createAssistant(data: CapabilityData): Assistant

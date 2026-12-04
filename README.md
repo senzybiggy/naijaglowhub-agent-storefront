@@ -42,15 +42,17 @@ All published JSON artifacts are served with CORS headers (Gap 6).
 
 Two-lane update (4 Dec 2026): the business's real model is two lanes — the
 online catalogue is the *priced range*, and for anything else home-related
-the shop sources on request, confirming price and availability itself on
-WhatsApp. The storefront now models both. A fourth capability,
-`build_sourcing_request`, builds a prefilled WhatsApp sourcing request for
-an unlisted item (never a price, never an availability promise); the
-assistant offers it whenever a visitor asks about something the catalogue
-does not list, a "Need something else?" section on the home page offers the
-same builder, and the capability is declared across the manifest, the
-network definition and the site actions like the other three. See
-`SPEC_NOTES.md` (Gap 7).
+the shop takes pre-orders, confirming the price and how long it will take
+itself on WhatsApp and taking the order there. The storefront now models
+both. A fourth capability, `build_preorder_request`, builds a prefilled
+WhatsApp pre-order request for an unlisted item (never a price, never an
+availability promise); the assistant offers it whenever a visitor asks
+about something the catalogue does not list, a "Don't see it? Pre-order
+it." section on the home page offers the same builder, and the capability
+is declared across the manifest, the network definition and the site
+actions like the other three. See `SPEC_NOTES.md` (Gap 7). (The lane
+shipped first as "sourcing"; Dammy corrected the model to pre-order the
+same day, and the rename followed.)
 Still to come: the "For agents" view.
 
 ## Data layer (single source of truth)
@@ -58,12 +60,12 @@ Still to come: the "For agents" view.
 | File | Contents |
 |---|---|
 | `src/data/catalogue.json` | The 7 products — id, name, price (₦), descriptions, keywords. Every product answer comes from this file only; prices are never hard-coded elsewhere. Full range checked against the live NaijaGlowHub collection page on 4 Dec 2026. |
-| `src/data/faq.json` | Approved non-product answers: ordering, delivery, contact, payment, and the sourcing lane ("Can you get something that is not listed?"). Wording is fixed and reviewed in advance. |
+| `src/data/faq.json` | Approved non-product answers: ordering, delivery, contact, payment, and the pre-order lane ("Can you get something that is not listed?"). Wording is fixed and reviewed in advance. |
 | `public/agent-manifest.json` | The site manifest per the open agentic web spec (MVP Profile 0.3): the published network, its front agent, router metadata and peer policy. |
 | `public/naijaglowhub.network.json` | The resolved network definition (Neuro SAN data model, JSON serialization): front agent `storefront_assistant` plus the four capability agents. |
 | `public/agent-network.json` | A spec-vocabulary index of the two canonical artifacts above, with a capability summary. |
 | `public/links.json`, `public/agent-mcp.json` | The spec's peer link map (empty — peer policy is closed) and MCP facade descriptor (unavailable on a static bundle). |
-| `src/lib/capabilities.mjs` | The one capability implementation: grounded Q&A, comparison, order intent, sourcing requests, and the deterministic assistant brain. Used by the chat panel, the compare view, the sourcing section, and the published site actions (the build publishes it at `/lib/capabilities.mjs`). |
+| `src/lib/capabilities.mjs` | The one capability implementation: grounded Q&A, comparison, order intent, pre-order requests, and the deterministic assistant brain. Used by the chat panel, the compare view, the pre-order section, and the published site actions (the build publishes it at `/lib/capabilities.mjs`). |
 | `public/site-actions.js` | Registers the four capabilities as site actions per the spec's actions contract, against the published `/catalogue.json` + `/faq.json`. |
 | `public/runtime/` | A minimal original runtime: loads the manifest's actions module, validates arguments against the action schemas, and offers the actions as `website_<name>` tools in the page and across the bridge. |
 | `public/bridge/action-bridge.html` | The bridge page named in the manifest: serves the registered actions to a parent window over `postMessage`. |
@@ -78,10 +80,10 @@ Still to come: the "For agents" view.
 - **Grounding:** the assistant answers only from `catalogue.json` and
   `faq.json`. No invented products, prices, specs or terms; anything outside
   the data is deflected to WhatsApp.
-- **Sourcing honesty:** the sourcing lane never quotes a price and never
+- **Pre-order honesty:** the pre-order lane never quotes a price and never
   promises availability for an unlisted item. The request asks the shop to
-  confirm the price; the shop's confirmation on WhatsApp is the only place
-  a sourced item gets a price.
+  confirm the price and how long it will take; the shop's confirmation on
+  WhatsApp is the only place a pre-order item gets a price.
 - **Orders:** the site builds order *intents* and hands off to WhatsApp. It
   never places, confirms or takes payment for an order.
 

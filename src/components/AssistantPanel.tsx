@@ -5,7 +5,7 @@ import {
   type AssistantResponse,
   type ComparisonResult,
   type OrderIntent,
-  type SourcingRequest,
+  type PreorderRequest,
 } from '../lib/capabilities.mjs'
 
 interface ChatMessage {
@@ -13,7 +13,7 @@ interface ChatMessage {
   text: string
   comparison?: ComparisonResult
   order?: OrderIntent
-  sourcing?: SourcingRequest
+  preorder?: PreorderRequest
 }
 
 const SAMPLE_QUERIES = [
@@ -89,17 +89,17 @@ function OrderCard({ order }: { order: OrderIntent }) {
   )
 }
 
-function SourcingCard({ sourcing }: { sourcing: SourcingRequest }) {
+function PreorderCard({ preorder }: { preorder: PreorderRequest }) {
   return (
     <div className="sourcing-card">
-      <p className="sourcing-card-title">Sourcing request — {sourcing.item}</p>
-      <p className="sourcing-card-message">“{sourcing.message}”</p>
-      <a className="btn btn-whatsapp sourcing-send" href={sourcing.whatsappLink} target="_blank" rel="noreferrer">
-        Ask about this on WhatsApp
+      <p className="sourcing-card-title">Pre-order request — {preorder.item}</p>
+      <p className="sourcing-card-message">“{preorder.message}”</p>
+      <a className="btn btn-whatsapp sourcing-send" href={preorder.whatsappLink} target="_blank" rel="noreferrer">
+        Pre-order on WhatsApp
       </a>
       <p className="sourcing-card-note">
         This item isn't in the online catalogue, so there's no listed price for it — the{' '}
-        {store.name} team will confirm the price and availability with you on WhatsApp.
+        {store.name} team will confirm the price and how long it will take with you on WhatsApp.
       </p>
     </div>
   )
@@ -110,7 +110,7 @@ export default function AssistantPanel({ open, onClose, pendingMessage, onPendin
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: `Hello! I'm the ${store.name} assistant. I answer only from the store's published catalogue — ask about a product or a price, compare two products, or tell me what you'd like to order. Need something that isn't listed? I can set up a sourcing request to the team on WhatsApp.`,
+      text: `Hello! I'm the ${store.name} assistant. I answer only from the store's published catalogue — ask about a product or a price, compare two products, or tell me what you'd like to order. Need something that isn't listed? I can set up a pre-order request to the team on WhatsApp.`,
     },
   ])
   const [input, setInput] = useState('')
@@ -129,7 +129,7 @@ export default function AssistantPanel({ open, onClose, pendingMessage, onPendin
         text: response.text,
         comparison: response.comparison,
         order: response.order,
-        sourcing: response.sourcing,
+        preorder: response.preorder,
       },
     ])
     setInput('')
@@ -174,7 +174,7 @@ export default function AssistantPanel({ open, onClose, pendingMessage, onPendin
             <p>{m.text}</p>
             {m.comparison && <ComparisonTable comparison={m.comparison} />}
             {m.order && <OrderCard order={m.order} />}
-            {m.sourcing && <SourcingCard sourcing={m.sourcing} />}
+            {m.preorder && <PreorderCard preorder={m.preorder} />}
           </div>
         ))}
       </div>

@@ -5,7 +5,7 @@ import ProductDetail from './components/ProductDetail'
 import FaqSection from './components/FaqSection'
 import AssistantPanel from './components/AssistantPanel'
 import CompareSection from './components/CompareSection'
-import SourcingSection from './components/SourcingSection'
+import PreorderSection from './components/SourcingSection'
 import { getFaqEntry, getProduct, products, store, type Product } from './data/store'
 
 function App() {
@@ -80,7 +80,7 @@ function App() {
 
             <CompareSection />
 
-            <SourcingSection />
+            <PreorderSection />
           </>
         )}
 
