@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0a3d2a" />
+    <title>NaijaGlowHub — Action Bridge</title>
+    <style>
+      body {
+        font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+        background: #faf6ec;
+        color: #1c2420;
+        margin: 0;
+        padding: 2rem 1rem;
+      }
+      main { max-width: 640px; margin: 0 auto; }
+      h1 { color: #0a3d2a; font-size: 1.4rem; }
+      code { background: #fff; border: 1px solid #e5ddc8; border-radius: 6px; padding: 0.1rem 0.35rem; }
+      li { margin: 0.35rem 0; }
+      .status { color: #44504a; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>NaijaGlowHub action bridge</h1>
+      <p class="status" id="status">Loading the site's actions…</p>
+      <ul id="tools"></ul>
+      <p>
+        This page is the bridge named in <code>agent-manifest.json</code>
+        (<code>actions.bridge</code>). It loads <code>/site-actions.js</code>,
+        registers the store's capabilities with the minimal runtime in
+        <code>/runtime/</code>, and serves them to a parent window over
+        <code>postMessage</code> as tools named <code>website_&lt;name&gt;</code>.
+        The actions work only from the store's published catalogue and FAQ
+        data and have no side effects on the site.
+      </p>
+      <p>
+        Protocol: post <code>{ type: 'agent-bridge', kind: 'list', id }</code> to
+        list the tools, or
+        <code>{ type: 'agent-bridge', kind: 'call', id, tool, args }</code> to
+        call one; results return as
+        <code>{ type: 'agent-bridge', kind: 'result', id, ok, result }</code>.
+      </p>
+    </main>
+
+    <script type="module">
+      import { createActionRegistry, serveBridge } from '../runtime/index.js'
+      import { registerActions } from '../site-actions.js'
+
+      const status = document.getElementById('status')
+      const list = document.getElementById('tools')
+      try {
+        const registry = createActionRegistry()
+        registerActions(registry)
+        const runtime = {
+          listTools: () => registry.listTools(),
+          call: (name, args) => registry.call(name, args),
+        }
+        serveBridge(runtime)
+        const tools = runtime.listTools()
+        status.textContent = `Bridge ready — ${tools.length} actions registered:`
+        for (const tool of tools) {
+          const li = document.createElement('li')
+          const code = document.createElement('code')
+          code.textContent = tool.name
+          li.append(code, ` — ${tool.description}`)
+          list.append(li)
+        }
+      } catch (error) {
+        status.textContent = `Bridge failed to start: ${error?.message ?? error}`
+      }
+    </script>
+  </body>
+</html>
